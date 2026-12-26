@@ -1,10 +1,22 @@
 # Muestra el ciclo completo de cada cambio que llega a `main`: de la historia al enlace publicado.
 # Solo comprueba y muestra: quienes trabajan y deciden son las personas y los agentes, en la plataforma.
+#
+# Cada fase es una matriz porque GitHub la dibuja como una caja con título: el id del trabajo. No llevan
+# `name`: al omitirse una fase, GitHub mostraría la expresión sin resolver.
+# Los pasos dicen si actúa una persona o un agente; el resto es automático.
 name: Lanzamiento
 
 on:
   push:
     branches: [main]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: Número de un PR ya fusionado. Repite su ciclo sin cambiar nada
+        required: true
+        type: number
+
+run-name: ${{ inputs.pr && format('Repetición del PR {0}', inputs.pr) || '' }}
 
 permissions:
   contents: read
@@ -13,14 +25,16 @@ env:
   GH_TOKEN: ${{ github.token }}
 
 jobs:
+  # Sin PR, o con uno que no cita ninguna historia, las fases quedan omitidas.
   cambio:
     name: Cambio
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: { contents: read, pull-requests: read }
+    permissions: { contents: read, pull-requests: read, statuses: read }
     outputs:
       pr: ${{ steps.buscar.outputs.pr }}
       commit: ${{ steps.buscar.outputs.commit }}
+      fusion: ${{ steps.buscar.outputs.fusion }}
     steps:
       - &codigo
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -28,119 +42,119 @@ jobs:
           persist-credentials: false
           sparse-checkout: .github/scripts
       - id: buscar
+        env:
+          REPETIR: ${{ inputs.pr }}
         run: bash .github/scripts/ciclo.sh cambio
 
-  historia:
-    name: 👤 Historia aprobada
+  Historia:
     needs: cambio
     if: needs.cambio.outputs.pr != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: { contents: read, statuses: read }
-    env: &pr
+    strategy:
+      matrix:
+        paso:
+          - Persona · Aprobada por el PO
+    env: &datos
       PR: ${{ needs.cambio.outputs.pr }}
       COMMIT: ${{ needs.cambio.outputs.commit }}
+      FUSION: ${{ needs.cambio.outputs.fusion }}
+      PASO: ${{ matrix.paso }}
     steps:
       - *codigo
-      - run: bash .github/scripts/ciclo.sh historia
+      - &comprobar
+        id: paso
+        run: bash .github/scripts/ciclo.sh "$PASO"
 
-  desarrollo:
-    name: 👤 Desarrollo
-    needs: [cambio, historia]
+  Construccion:
+    needs: cambio
+    if: needs.cambio.outputs.pr != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: { contents: read, pull-requests: read }
-    env: *pr
+    permissions: { contents: read, actions: read, checks: read, pull-requests: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        paso:
+          - Persona · Desarrollo
+          - Lint
+          - Pruebas
+          - Compilación
+          - Imagen
+          - CI completa
+    env: *datos
     steps:
       - *codigo
-      - run: bash .github/scripts/ciclo.sh desarrollo
+      - *comprobar
 
-  calidad:
-    name: ⚙️ Pruebas
-    needs: [cambio, desarrollo]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: { contents: read, checks: read }
-    env: *pr
-    steps:
-      - *codigo
-      - run: bash .github/scripts/ciclo.sh calidad
-
-  revisor:
-    name: 🤖 Agente Revisor
-    needs: [cambio, calidad]
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions: { contents: read, statuses: read }
-    env: *pr
-    steps:
-      - *codigo
-      - run: bash .github/scripts/ciclo.sh revisor
-
-  lanzador:
-    name: 🤖 Agente Lanzador
-    needs: [cambio, revisor]
+  Agentes:
+    needs: [cambio, Historia, Construccion]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: { contents: read, statuses: read }
-    env: *pr
+    strategy:
+      fail-fast: false
+      matrix:
+        paso:
+          - Agente · Revisor
+          - Agente · Lanzador
+    env: *datos
     steps:
       - *codigo
-      - run: bash .github/scripts/ciclo.sh lanzador
+      - *comprobar
 
-  autorizacion:
-    name: 👤 Autorización del PO
-    needs: [cambio, lanzador]
+  Autorizacion:
+    needs: [cambio, Agentes]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: { contents: read, statuses: read }
-    env: *pr
+    strategy:
+      matrix:
+        paso:
+          - Persona · Autorización del PO
+    env: *datos
     steps:
       - *codigo
-      - run: bash .github/scripts/ciclo.sh autorizacion
+      - *comprobar
 
-  publicacion:
-    name: ⚙️ Publicación en Vercel
-    needs: [cambio, autorizacion]
+  Publicacion:
+    needs: [cambio, Autorizacion]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     permissions: { contents: read, statuses: read }
+    strategy:
+      fail-fast: false
+      matrix:
+        paso:
+          - Web en Vercel
+          # La historia se cierra después: este paso espera también a la web.
+          - Agente · Cierre en Jira
     outputs:
-      enlace: ${{ steps.esperar.outputs.enlace }}
-    env: *pr
+      despliegue: ${{ steps.paso.outputs.despliegue }}
+      web: ${{ steps.paso.outputs.web }}
+    env: *datos
     steps:
       - *codigo
-      - id: esperar
-        run: bash .github/scripts/ciclo.sh publicacion
-
-  cierre:
-    name: 🤖 Historia cerrada
-    needs: [cambio, publicacion]
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions: { contents: read, statuses: read }
-    outputs:
-      enlace: ${{ steps.esperar.outputs.enlace }}
-    env: *pr
-    steps:
-      - *codigo
-      - id: esperar
-        run: bash .github/scripts/ciclo.sh cierre
+      - *comprobar
 
   lanzamiento:
-    name: 🚀 Lanzamiento
-    needs: [cambio, publicacion, cierre]
+    name: Lanzamiento
+    needs: [cambio, Publicacion]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: { contents: write, pull-requests: read, statuses: read }
     environment:
-      name: web
+      # Una repetición no usa el entorno: contaría como otro despliegue.
+      name: ${{ github.event_name == 'push' && 'web' || '' }}
       url: ${{ steps.publicar.outputs.enlace }}
-    env: *pr
     steps:
       - *codigo
       - id: publicar
         env:
+          PR: ${{ needs.cambio.outputs.pr }}
+          COMMIT: ${{ needs.cambio.outputs.commit }}
           # La plataforma conoce la dirección pública; el estado de Vercel enlaza a su panel.
-          ENLACE: ${{ needs.cierre.outputs.enlace || needs.publicacion.outputs.enlace }}
+          ENLACE: ${{ needs.Publicacion.outputs.web || needs.Publicacion.outputs.despliegue }}
+          SOLO_LECTURA: ${{ github.event_name != 'push' }}
         run: bash .github/scripts/ciclo.sh lanzamiento
