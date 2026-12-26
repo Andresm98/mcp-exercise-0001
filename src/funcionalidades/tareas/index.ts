@@ -1,0 +1,1 @@
+export { ListaTareas } from './ListaTareas'

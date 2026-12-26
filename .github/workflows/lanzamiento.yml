@@ -1,0 +1,146 @@
+# Muestra el ciclo completo de cada cambio que llega a `main`: de la historia al enlace publicado.
+# Solo comprueba y muestra: quienes trabajan y deciden son las personas y los agentes, en la plataforma.
+name: Lanzamiento
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  cambio:
+    name: Cambio
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, pull-requests: read }
+    outputs:
+      pr: ${{ steps.buscar.outputs.pr }}
+      commit: ${{ steps.buscar.outputs.commit }}
+    steps:
+      - &codigo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/scripts
+      - id: buscar
+        run: bash .github/scripts/ciclo.sh cambio
+
+  historia:
+    name: 👤 Historia aprobada
+    needs: cambio
+    if: needs.cambio.outputs.pr != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, statuses: read }
+    env: &pr
+      PR: ${{ needs.cambio.outputs.pr }}
+      COMMIT: ${{ needs.cambio.outputs.commit }}
+    steps:
+      - *codigo
+      - run: bash .github/scripts/ciclo.sh historia
+
+  desarrollo:
+    name: 👤 Desarrollo
+    needs: [cambio, historia]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, pull-requests: read }
+    env: *pr
+    steps:
+      - *codigo
+      - run: bash .github/scripts/ciclo.sh desarrollo
+
+  calidad:
+    name: ⚙️ Pruebas
+    needs: [cambio, desarrollo]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, checks: read }
+    env: *pr
+    steps:
+      - *codigo
+      - run: bash .github/scripts/ciclo.sh calidad
+
+  revisor:
+    name: 🤖 Agente Revisor
+    needs: [cambio, calidad]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, statuses: read }
+    env: *pr
+    steps:
+      - *codigo
+      - run: bash .github/scripts/ciclo.sh revisor
+
+  lanzador:
+    name: 🤖 Agente Lanzador
+    needs: [cambio, revisor]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, statuses: read }
+    env: *pr
+    steps:
+      - *codigo
+      - run: bash .github/scripts/ciclo.sh lanzador
+
+  autorizacion:
+    name: 👤 Autorización del PO
+    needs: [cambio, lanzador]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, statuses: read }
+    env: *pr
+    steps:
+      - *codigo
+      - run: bash .github/scripts/ciclo.sh autorizacion
+
+  publicacion:
+    name: ⚙️ Publicación en Vercel
+    needs: [cambio, autorizacion]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read, deployments: read }
+    outputs:
+      enlace: ${{ steps.esperar.outputs.enlace }}
+    env: *pr
+    steps:
+      - *codigo
+      - id: esperar
+        run: bash .github/scripts/ciclo.sh publicacion
+
+  cierre:
+    name: 🤖 Historia cerrada
+    needs: [cambio, publicacion]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: { contents: read, statuses: read }
+    outputs:
+      enlace: ${{ steps.esperar.outputs.enlace }}
+    env: *pr
+    steps:
+      - *codigo
+      - id: esperar
+        run: bash .github/scripts/ciclo.sh cierre
+
+  lanzamiento:
+    name: 🚀 Lanzamiento
+    needs: [cambio, publicacion, cierre]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: write, pull-requests: read, statuses: read }
+    environment:
+      name: web
+      url: ${{ steps.publicar.outputs.enlace }}
+    env: *pr
+    steps:
+      - *codigo
+      - id: publicar
+        env:
+          # La plataforma conoce la dirección pública; Vercel, la de este despliegue concreto.
+          ENLACE: ${{ needs.cierre.outputs.enlace || needs.publicacion.outputs.enlace }}
+        run: bash .github/scripts/ciclo.sh lanzamiento
