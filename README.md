@@ -40,7 +40,24 @@ Mueve algo a `compartido` cuando lo use una segunda funcionalidad, no antes.
 
 ## Lanzamientos
 
-Cada PR fusionado en `main` pone en marcha `Lanzamiento`, en la pestaña Actions. Muestra el ciclo completo —historia, desarrollo, pruebas, agentes, autorización, publicación y cierre— y termina en un *Release* con el enlace. Falla si falta la evidencia de alguna etapa.
+Cada PR fusionado en `main` pone en marcha `Lanzamiento`, en la pestaña Actions. Cada caja es una fase del ciclo:
+
+| Caja | Quién | Qué comprueba |
+|---|---|---|
+| Cambio | Automático | Qué PR se fusionó y si cita una historia |
+| Historia | Persona | El PO la aprobó |
+| Construccion | Persona y CI | El PR y su CI: lint, pruebas, compilación e imagen |
+| Agentes | Agentes de IA | El Revisor y el Lanzador dieron su visto bueno |
+| Autorizacion | Persona | El PO autorizó publicar |
+| Publicacion | Vercel y agente | La web está en Vercel y, después, la historia cerrada en Jira |
+| Lanzamiento | Automático | Crea el *Release* con el enlace |
+
+GitHub muestra las cajas plegadas: **Show all jobs** enseña sus pasos.
+
+- **Rojo**: falta la evidencia de ese paso, y lo que depende de él no se ejecuta.
+- **Gris**: omitido. Un PR que no cita ninguna historia no tiene ciclo que mostrar ni lanzamiento.
+
+Para volver a ver el ciclo de un PR ya fusionado: Actions → Lanzamiento → **Run workflow** y su número. Solo lee.
 
 La evidencia la publica la plataforma MCP en el commit del PR, con estados que empiezan por `AIDLC / `. La web la publica Vercel, conectado a este repositorio.
 

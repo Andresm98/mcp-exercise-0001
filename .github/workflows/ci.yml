@@ -13,19 +13,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  comprobar:
+  # `Lanzamiento` busca estas órdenes en la CI del PR: si cambias una, cámbiala también en ciclo.sh.
+  Comprobaciones:
+    name: ${{ matrix.nombre }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nombre: Lint, orden: npm run lint }
+          - { nombre: Pruebas, orden: npm test }
+          - { nombre: Compilación, orden: npm run build }
+          - { nombre: Imagen, orden: docker build --tag mcp-exercise-0001 . }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - if: startsWith(matrix.orden, 'npm ')
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
           cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
-      - run: docker build --tag mcp-exercise-0001 .
+      - if: startsWith(matrix.orden, 'npm ')
+        run: npm ci
+      - run: ${{ matrix.orden }}
