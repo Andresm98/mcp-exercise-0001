@@ -3,7 +3,7 @@ import { TITULO_MAXIMO } from './modelo'
 import { useTareas } from './useTareas'
 
 export function ListaTareas() {
-  const { tareas, pendientes, agregar, alternar } = useTareas()
+  const { tareas, pendientes, agregar, alternar, eliminar } = useTareas()
   const [titulo, setTitulo] = useState('')
 
   function enviar(evento: SubmitEvent) {
@@ -42,6 +42,15 @@ export function ListaTareas() {
               />{' '}
               {tarea.titulo}
             </label>
+            <button
+              type="button"
+              aria-label={`Eliminar ${tarea.titulo}`}
+              onClick={() => {
+                eliminar(tarea.id)
+              }}
+            >
+              Eliminar
+            </button>
           </li>
         ))}
       </ul>
