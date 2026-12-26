@@ -22,6 +22,31 @@ form label {
   flex: 1 1 16rem;
 }
 
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+  padding: 0;
+  border: 0;
+}
+
+.filtros legend {
+  width: 100%;
+  font-weight: 600;
+}
+
+.filtros button[aria-pressed='true'] {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.filtros button:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 2px;
+}
+
 input,
 button {
   font: inherit;

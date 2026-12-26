@@ -5,8 +5,14 @@ export interface Tarea {
 }
 
 export type Tareas = readonly Tarea[]
+export type FiltroTareas = 'todas' | 'pendientes' | 'hechas'
 
 export const TITULO_MAXIMO = 80
+
+export function filtrar(tareas: Tareas, filtro: FiltroTareas): Tareas {
+  if (filtro === 'todas') return tareas
+  return tareas.filter((tarea) => (filtro === 'pendientes' ? !tarea.hecha : tarea.hecha))
+}
 
 /** Un título vacío no cambia la lista. */
 export function agregar(tareas: Tareas, titulo: string, id: string): Tareas {

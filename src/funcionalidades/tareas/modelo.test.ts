@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { agregar, alternar, eliminar, esTareas, pendientes, TITULO_MAXIMO } from './modelo'
+import { agregar, alternar, eliminar, esTareas, filtrar, pendientes, TITULO_MAXIMO } from './modelo'
 
 const pan = { id: '1', titulo: 'Comprar pan', hecha: false }
+const leche = { id: '2', titulo: 'Comprar leche', hecha: true }
 
 describe('tareas', () => {
   it('agrega con el título limpio y sin pasar del máximo', () => {
@@ -17,6 +18,15 @@ describe('tareas', () => {
     const tareas = alternar([pan, { ...pan, id: '2' }], '2')
     expect(tareas.map((tarea) => tarea.hecha)).toEqual([false, true])
     expect(pendientes(tareas)).toBe(1)
+  })
+
+  it('filtra todas, pendientes y hechas sin cambiar la lista original', () => {
+    const tareas = [pan, leche]
+
+    expect(filtrar(tareas, 'todas')).toEqual(tareas)
+    expect(filtrar(tareas, 'pendientes')).toEqual([pan])
+    expect(filtrar(tareas, 'hechas')).toEqual([leche])
+    expect(tareas).toEqual([pan, leche])
   })
 
   it('elimina solo la tarea indicada sin modificar la lista original', () => {
