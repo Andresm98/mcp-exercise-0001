@@ -104,7 +104,7 @@ jobs:
     needs: [cambio, autorizacion]
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    permissions: { contents: read, deployments: read }
+    permissions: { contents: read, statuses: read }
     outputs:
       enlace: ${{ steps.esperar.outputs.enlace }}
     env: *pr
@@ -141,6 +141,6 @@ jobs:
       - *codigo
       - id: publicar
         env:
-          # La plataforma conoce la dirección pública; Vercel, la de este despliegue concreto.
+          # La plataforma conoce la dirección pública; el estado de Vercel enlaza a su panel.
           ENLACE: ${{ needs.cierre.outputs.enlace || needs.publicacion.outputs.enlace }}
         run: bash .github/scripts/ciclo.sh lanzamiento

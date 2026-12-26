@@ -95,14 +95,15 @@ calidad() {
   mostrar "✅ **Pruebas** · $(jq -r '[.check_runs[] | select(.conclusion == "success")] | length' <<<"$pruebas") correctas en el commit revisado"
 }
 
-# Vercel llama a su entorno "Production" o "Production – <proyecto>".
+# Vercel avisa con un estado del commit fusionado: "Vercel" o "Vercel – <proyecto>". No siempre crea un
+# despliegue en GitHub, así que no se usa como evidencia. Nada mientras alguno siga en marcha.
 despliegue() {
-  local id
-  id=$(leer "deployments?sha=$GITHUB_SHA&per_page=100" | jq -r \
-    'first(.[] | select(.creator.login == "vercel[bot]" and (.environment | startswith("Production")))) | .id') || return
-  [[ -n $id ]] || return 0
-  leer "deployments/$id/statuses?per_page=1" | jq -r \
-    '.[0] // empty | select(.state | IN("success", "failure", "error")) | "\(.state) \(.environment_url)"'
+  leer "commits/$GITHUB_SHA/status?per_page=100" | jq -r \
+    '[.statuses[] | select(.context == "Vercel" or (.context | startswith("Vercel – ")))]
+    | if length == 0 then empty
+      elif any(.[]; .state | IN("failure", "error")) then "failure -"
+      elif all(.[]; .state == "success") then "success \(.[0].target_url)"
+      else empty end'
 }
 
 publicacion() {
@@ -110,7 +111,7 @@ publicacion() {
   resultado=$(esperar despliegue) || fallar "Publicación: Vercel no ha publicado este commit a tiempo"
   read -r estado enlace <<<"$resultado"
   [[ $estado == success && $enlace == https://* ]] || fallar "Publicación: el despliegue de Vercel falló"
-  mostrar "✅ **Publicación** · [versión publicada]($enlace)"
+  mostrar "✅ **Publicación** · [despliegue en Vercel]($enlace)"
   echo "enlace=$enlace" >>"$GITHUB_OUTPUT"
 }
 
