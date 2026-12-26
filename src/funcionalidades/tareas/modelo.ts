@@ -18,6 +18,10 @@ export function alternar(tareas: Tareas, id: string): Tareas {
   return tareas.map((tarea) => (tarea.id === id ? { ...tarea, hecha: !tarea.hecha } : tarea))
 }
 
+export function eliminar(tareas: Tareas, id: string): Tareas {
+  return tareas.filter((tarea) => tarea.id !== id)
+}
+
 export function pendientes(tareas: Tareas): number {
   return tareas.filter((tarea) => !tarea.hecha).length
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { agregar, alternar, esTareas, pendientes, TITULO_MAXIMO } from './modelo'
+import { agregar, alternar, eliminar, esTareas, pendientes, TITULO_MAXIMO } from './modelo'
 
 const pan = { id: '1', titulo: 'Comprar pan', hecha: false }
 
@@ -17,6 +17,13 @@ describe('tareas', () => {
     const tareas = alternar([pan, { ...pan, id: '2' }], '2')
     expect(tareas.map((tarea) => tarea.hecha)).toEqual([false, true])
     expect(pendientes(tareas)).toBe(1)
+  })
+
+  it('elimina solo la tarea indicada sin modificar la lista original', () => {
+    const tareas = [pan, { ...pan, id: '2' }]
+
+    expect(eliminar(tareas, '1')).toEqual([{ ...pan, id: '2' }])
+    expect(tareas).toHaveLength(2)
   })
 
   it('reconoce datos guardados válidos', () => {
