@@ -47,3 +47,114 @@ it('mantiene eliminada la tarea después de volver a montar la lista', async () 
   expect(screen.queryByRole('checkbox', { name: 'Comprar pan' })).not.toBeInTheDocument()
   expect(screen.getByRole('status')).toHaveTextContent('Pendientes: 0')
 })
+
+it('muestra todas las tareas por defecto y filtra sin alterar el contador de pendientes', async () => {
+  const persona = userEvent.setup()
+  render(<ListaTareas />)
+
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar pan{Enter}')
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar leche{Enter}')
+  await persona.click(screen.getByRole('checkbox', { name: 'Comprar leche' }))
+
+  const todas = screen.getByRole('button', { name: 'Todas' })
+  const pendientes = screen.getByRole('button', { name: 'Pendientes' })
+  const hechas = screen.getByRole('button', { name: 'Hechas' })
+
+  expect(todas).toHaveAttribute('aria-pressed', 'true')
+  expect(pendientes).toHaveAttribute('aria-pressed', 'false')
+  expect(hechas).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.getByRole('checkbox', { name: 'Comprar pan' })).toBeInTheDocument()
+  expect(screen.getByRole('checkbox', { name: 'Comprar leche' })).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Pendientes: 1')
+
+  await persona.click(pendientes)
+
+  expect(pendientes).toHaveAttribute('aria-pressed', 'true')
+  expect(todas).toHaveAttribute('aria-pressed', 'false')
+  expect(hechas).toHaveAttribute('aria-pressed', 'false')
+  expect(screen.getByRole('checkbox', { name: 'Comprar pan' })).toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: 'Comprar leche' })).not.toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Pendientes: 1')
+
+  await persona.click(hechas)
+
+  expect(screen.queryByRole('checkbox', { name: 'Comprar pan' })).not.toBeInTheDocument()
+  expect(screen.getByRole('checkbox', { name: 'Comprar leche' })).toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Pendientes: 1')
+})
+
+it('muestra y oculta el mensaje de lista vacía según el filtro activo', async () => {
+  const persona = userEvent.setup()
+  render(<ListaTareas />)
+
+  expect(screen.getByText('No hay tareas para este filtro.')).toBeInTheDocument()
+
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar pan{Enter}')
+
+  expect(screen.queryByText('No hay tareas para este filtro.')).not.toBeInTheDocument()
+
+  await persona.click(screen.getByRole('checkbox', { name: 'Comprar pan' }))
+  await persona.click(screen.getByRole('button', { name: 'Pendientes' }))
+
+  expect(screen.queryByRole('checkbox', { name: 'Comprar pan' })).not.toBeInTheDocument()
+  expect(screen.getByText('No hay tareas para este filtro.')).toBeInTheDocument()
+})
+
+it('permite recorrer los filtros con Tab y activarlos con Enter y Espacio', async () => {
+  const persona = userEvent.setup()
+  render(<ListaTareas />)
+
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar pan{Enter}')
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar leche{Enter}')
+  await persona.click(screen.getByRole('checkbox', { name: 'Comprar leche' }))
+
+  const nuevaTarea = screen.getByLabelText('Nueva tarea')
+  const agregar = screen.getByRole('button', { name: 'Agregar' })
+  const botones = [
+    screen.getByRole('button', { name: 'Todas' }),
+    screen.getByRole('button', { name: 'Pendientes' }),
+    screen.getByRole('button', { name: 'Hechas' }),
+  ]
+  const resultadosPorFiltro = [
+    ['Comprar pan', 'Comprar leche'],
+    ['Comprar pan'],
+    ['Comprar leche'],
+  ]
+
+  function verificarResultados(resultadosEsperados: string[]) {
+    for (const titulo of ['Comprar pan', 'Comprar leche']) {
+      expect(screen.queryByRole('checkbox', { name: titulo }) !== null).toBe(
+        resultadosEsperados.includes(titulo),
+      )
+    }
+  }
+
+  nuevaTarea.focus()
+  expect(nuevaTarea).toHaveFocus()
+  await persona.tab()
+  expect(agregar).toHaveFocus()
+
+  for (const boton of botones) {
+    await persona.tab()
+    expect(boton).toHaveFocus()
+  }
+
+  for (let indice = 0; indice < botones.length; indice += 1) {
+    const boton = botones[indice]
+    const otroBoton = botones[(indice + 1) % botones.length]
+    const resultadosEsperados = resultadosPorFiltro[indice]
+    if (!boton || !otroBoton || !resultadosEsperados) throw new Error('Falta un control de filtro')
+
+    await persona.click(otroBoton)
+    boton.focus()
+    await persona.keyboard('{Enter}')
+    expect(boton).toHaveAttribute('aria-pressed', 'true')
+    verificarResultados(resultadosEsperados)
+
+    await persona.click(otroBoton)
+    boton.focus()
+    await persona.keyboard(' ')
+    expect(boton).toHaveAttribute('aria-pressed', 'true')
+    verificarResultados(resultadosEsperados)
+  }
+})
