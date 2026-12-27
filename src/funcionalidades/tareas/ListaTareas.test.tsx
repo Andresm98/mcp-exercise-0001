@@ -7,6 +7,55 @@ beforeEach(() => {
   localStorage.clear()
 })
 
+it('muestra el progreso accesible y lo actualiza al agregar, completar y eliminar tareas', async () => {
+  const persona = userEvent.setup()
+  render(<ListaTareas />)
+
+  const progreso = screen.getByRole('progressbar', { name: 'Progreso' })
+  expect(progreso).toHaveAttribute('aria-valuetext', '0 de 0 completadas')
+  expect(screen.getByText('0 de 0 completadas')).toBeInTheDocument()
+
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar pan{Enter}')
+  expect(progreso).toHaveAttribute('aria-valuetext', '0 de 1 completadas')
+
+  await persona.click(screen.getByRole('checkbox', { name: 'Comprar pan' }))
+  expect(progreso).toHaveAttribute('aria-valuetext', '1 de 1 completadas')
+  expect(screen.getByRole('status')).toHaveTextContent('Pendientes: 0')
+
+  await persona.click(screen.getByRole('button', { name: 'Eliminar Comprar pan' }))
+  expect(progreso).toHaveAttribute('aria-valuetext', '0 de 0 completadas')
+})
+
+it('tacha el título al completar una tarea y lo restaura al desmarcarla', async () => {
+  const persona = userEvent.setup()
+  render(<ListaTareas />)
+
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar pan{Enter}')
+  const titulo = screen.getByText('Comprar pan')
+
+  expect(titulo).not.toHaveClass('line-through')
+
+  await persona.click(screen.getByRole('checkbox', { name: 'Comprar pan' }))
+  expect(titulo).toHaveClass('line-through')
+
+  await persona.click(screen.getByRole('checkbox', { name: 'Comprar pan' }))
+  expect(titulo).not.toHaveClass('line-through')
+})
+
+it('usa utilidades Tailwind para la tarjeta y los filtros en forma de pestañas', () => {
+  render(<ListaTareas />)
+
+  const tarjeta = screen.getByRole('region', { name: 'Tu lista' })
+  expect(tarjeta).toHaveClass(
+    'rounded-3xl',
+    'shadow-xl',
+    'dark:bg-slate-900',
+    'motion-reduce:transition-none',
+  )
+  const pestañas = screen.getByRole('group', { name: 'Pestañas de estado' })
+  expect(pestañas).toHaveClass('flex-wrap')
+})
+
 it('agrega, completa y recuerda las tareas', async () => {
   const persona = userEvent.setup()
   const vista = render(<ListaTareas />)

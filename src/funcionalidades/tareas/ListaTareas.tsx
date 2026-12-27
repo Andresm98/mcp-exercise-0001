@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from 'react'
-import { filtrar, TITULO_MAXIMO, type FiltroTareas } from './modelo'
+import { completadas as contarCompletadas, filtrar, TITULO_MAXIMO, type FiltroTareas } from './modelo'
 import { useTareas } from './useTareas'
 
 const FILTROS: readonly { id: FiltroTareas; etiqueta: string }[] = [
@@ -13,6 +13,8 @@ export function ListaTareas() {
   const [titulo, setTitulo] = useState('')
   const [filtro, setFiltro] = useState<FiltroTareas>('todas')
   const tareasVisibles = filtrar(tareas, filtro)
+  const totalCompletadas = contarCompletadas(tareas)
+  const resumenProgreso = `${totalCompletadas.toString()} de ${tareas.length.toString()} completadas`
 
   function enviar(evento: SubmitEvent) {
     evento.preventDefault()
@@ -21,12 +23,54 @@ export function ListaTareas() {
   }
 
   return (
-    <section aria-labelledby="tareas">
-      <h2 id="tareas">Tareas</h2>
-      <form onSubmit={enviar}>
-        <label>
+    <section
+      aria-labelledby="tareas"
+      className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/5 transition-colors duration-150 motion-reduce:transition-none sm:p-8 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20"
+    >
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 id="tareas" className="text-xl font-semibold tracking-tight">
+            Tu lista
+          </h2>
+          <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+            Un paso a la vez.
+          </p>
+        </div>
+        <p
+          role="status"
+          className="rounded-full bg-indigo-50 px-3 py-1.5 text-sm font-semibold text-indigo-800 dark:bg-indigo-950 dark:text-indigo-200"
+        >
+          Pendientes: {pendientes}
+        </p>
+      </div>
+
+      <div className="mt-7">
+        <div className="mb-2 flex items-center justify-between gap-3">
+          <h3 id="progreso" className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+            Progreso
+          </h3>
+          <span
+            id="resumen-progreso"
+            aria-live="polite"
+            className="text-sm font-medium text-slate-600 tabular-nums dark:text-slate-300"
+          >
+            {resumenProgreso}
+          </span>
+        </div>
+        <progress
+          aria-labelledby="progreso"
+          aria-valuetext={resumenProgreso}
+          className="h-2 w-full overflow-hidden rounded-full border-0 bg-slate-200 accent-indigo-700 dark:bg-slate-700 dark:accent-indigo-300"
+          value={totalCompletadas}
+          max={Math.max(tareas.length, 1)}
+        />
+      </div>
+
+      <form onSubmit={enviar} className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-end">
+        <label className="flex min-w-0 flex-1 flex-col gap-2 text-sm font-medium text-slate-800 dark:text-slate-200">
           Nueva tarea
           <input
+            className="min-h-12 w-full rounded-xl border border-slate-500 bg-white px-4 text-base text-slate-950 shadow-sm outline-none transition-colors duration-150 placeholder:text-slate-600 hover:border-slate-600 focus-visible:border-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-700/30 motion-reduce:transition-none dark:border-slate-500 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:hover:border-slate-400 dark:focus-visible:border-indigo-300 dark:focus-visible:ring-indigo-300/30"
             value={titulo}
             onChange={(evento) => {
               setTitulo(evento.target.value)
@@ -35,42 +79,70 @@ export function ListaTareas() {
             required
           />
         </label>
-        <button>Agregar</button>
+        <button
+          className="min-h-12 shrink-0 rounded-xl bg-indigo-700 px-5 text-sm font-semibold text-white shadow-sm transition-colors duration-150 hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 motion-reduce:transition-none dark:bg-indigo-300 dark:text-slate-950 dark:hover:bg-indigo-200 dark:focus-visible:outline-indigo-300"
+          type="submit"
+        >
+          Agregar
+        </button>
       </form>
-      <fieldset className="filtros">
-        <legend>Filtrar tareas por estado</legend>
-        {FILTROS.map((opcion) => (
-          <button
-            key={opcion.id}
-            type="button"
-            aria-pressed={filtro === opcion.id}
-            onClick={() => {
-              setFiltro(opcion.id)
-            }}
-          >
-            {opcion.etiqueta}
-          </button>
-        ))}
+
+      <fieldset className="mt-8 min-w-0 border-b border-slate-200 p-0 dark:border-slate-700">
+        <legend className="mb-2 text-sm font-semibold text-slate-800 dark:text-slate-200">
+          Filtrar tareas por estado
+        </legend>
+        <div role="group" aria-label="Pestañas de estado" className="flex flex-wrap gap-1">
+          {FILTROS.map((opcion) => (
+            <button
+              key={opcion.id}
+              type="button"
+              aria-pressed={filtro === opcion.id}
+              className={`-mb-px min-h-11 shrink-0 border-b-2 px-3 text-sm font-medium transition-colors duration-150 hover:text-indigo-800 focus-visible:z-10 focus-visible:rounded-t-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 motion-reduce:transition-none sm:px-4 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300 ${
+                filtro === opcion.id
+                  ? 'border-indigo-700 text-indigo-800 dark:border-indigo-300 dark:text-indigo-200'
+                  : 'border-transparent text-slate-600 dark:text-slate-300'
+              }`}
+              onClick={() => {
+                setFiltro(opcion.id)
+              }}
+            >
+              {opcion.etiqueta}
+            </button>
+          ))}
+        </div>
       </fieldset>
-      <ul>
+
+      <ul className="mt-3 divide-y divide-slate-200 dark:divide-slate-800">
         {tareasVisibles.length === 0 ? (
-          <li>No hay tareas para este filtro.</li>
+          <li className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-600 dark:bg-slate-950 dark:text-slate-300">
+            No hay tareas para este filtro.
+          </li>
         ) : (
           tareasVisibles.map((tarea) => (
-            <li key={tarea.id}>
-              <label>
+            <li key={tarea.id} className="flex min-w-0 items-center gap-3 py-3">
+              <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-base text-slate-800 focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-indigo-700 dark:text-slate-200 dark:focus-within:outline-indigo-300">
                 <input
+                  className="size-5 shrink-0 cursor-pointer rounded accent-indigo-700 outline outline-1 outline-offset-1 outline-slate-500 focus-visible:outline-2 focus-visible:outline-indigo-700 dark:accent-indigo-300 dark:outline-slate-400 dark:focus-visible:outline-indigo-300"
                   type="checkbox"
                   checked={tarea.hecha}
                   onChange={() => {
                     alternar(tarea.id)
                   }}
-                />{' '}
-                {tarea.titulo}
+                />
+                <span
+                  className={`min-w-0 [overflow-wrap:anywhere] ${
+                    tarea.hecha
+                      ? 'text-slate-500 line-through dark:text-slate-400'
+                      : 'text-slate-900 dark:text-slate-100'
+                  }`}
+                >
+                  {tarea.titulo}
+                </span>
               </label>
               <button
                 type="button"
                 aria-label={`Eliminar ${tarea.titulo}`}
+                className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300"
                 onClick={() => {
                   eliminar(tarea.id)
                 }}
@@ -81,7 +153,6 @@ export function ListaTareas() {
           ))
         )}
       </ul>
-      <p role="status">Pendientes: {pendientes}</p>
     </section>
   )
 }

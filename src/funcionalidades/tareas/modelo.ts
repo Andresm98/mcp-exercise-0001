@@ -32,6 +32,10 @@ export function pendientes(tareas: Tareas): number {
   return tareas.filter((tarea) => !tarea.hecha).length
 }
 
+export function completadas(tareas: Tareas): number {
+  return tareas.length - pendientes(tareas)
+}
+
 export function esTareas(valor: unknown): valor is Tareas {
   return Array.isArray(valor) && valor.every(esTarea)
 }

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { agregar, alternar, eliminar, esTareas, filtrar, pendientes, TITULO_MAXIMO } from './modelo'
+import {
+  agregar,
+  alternar,
+  completadas,
+  eliminar,
+  esTareas,
+  filtrar,
+  pendientes,
+  TITULO_MAXIMO,
+} from './modelo'
 
 const pan = { id: '1', titulo: 'Comprar pan', hecha: false }
 const leche = { id: '2', titulo: 'Comprar leche', hecha: true }
@@ -18,6 +27,12 @@ describe('tareas', () => {
     const tareas = alternar([pan, { ...pan, id: '2' }], '2')
     expect(tareas.map((tarea) => tarea.hecha)).toEqual([false, true])
     expect(pendientes(tareas)).toBe(1)
+  })
+
+  it('cuenta las tareas completadas', () => {
+    expect(completadas([])).toBe(0)
+    expect(completadas([pan, leche])).toBe(1)
+    expect(completadas([leche])).toBe(1)
   })
 
   it('filtra todas, pendientes y hechas sin cambiar la lista original', () => {
