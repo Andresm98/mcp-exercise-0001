@@ -1,5 +1,11 @@
-import { useState, type SubmitEvent } from 'react'
-import { completadas as contarCompletadas, filtrar, TITULO_MAXIMO, type FiltroTareas } from './modelo'
+import { useEffect, useRef, useState, type KeyboardEvent, type SubmitEvent } from 'react'
+import {
+  completadas as contarCompletadas,
+  filtrar,
+  normalizarTitulo,
+  TITULO_MAXIMO,
+  type FiltroTareas,
+} from './modelo'
 import { useTareas } from './useTareas'
 
 const FILTROS: readonly { id: FiltroTareas; etiqueta: string }[] = [
@@ -9,17 +15,67 @@ const FILTROS: readonly { id: FiltroTareas; etiqueta: string }[] = [
 ]
 
 export function ListaTareas() {
-  const { tareas, pendientes, agregar, alternar, eliminar } = useTareas()
+  const { tareas, pendientes, agregar, alternar, eliminar, renombrar } = useTareas()
   const [titulo, setTitulo] = useState('')
   const [filtro, setFiltro] = useState<FiltroTareas>('todas')
+  const [tareaEnEdicion, setTareaEnEdicion] = useState<string | null>(null)
+  const [tituloEditado, setTituloEditado] = useState('')
+  const [errorEdicion, setErrorEdicion] = useState(false)
+  const campoEdicion = useRef<HTMLInputElement>(null)
+  const botonesEditar = useRef(new Map<string, HTMLButtonElement>())
+  const devolverFocoA = useRef<string | null>(null)
   const tareasVisibles = filtrar(tareas, filtro)
   const totalCompletadas = contarCompletadas(tareas)
   const resumenProgreso = `${totalCompletadas.toString()} de ${tareas.length.toString()} completadas`
+
+  useEffect(() => {
+    if (tareaEnEdicion !== null) {
+      campoEdicion.current?.focus()
+      return
+    }
+
+    const tareaId = devolverFocoA.current
+    if (tareaId !== null) {
+      botonesEditar.current.get(tareaId)?.focus()
+      devolverFocoA.current = null
+    }
+  }, [tareaEnEdicion])
 
   function enviar(evento: SubmitEvent) {
     evento.preventDefault()
     agregar(titulo)
     setTitulo('')
+  }
+
+  function iniciarEdicion(id: string, tituloActual: string) {
+    setTituloEditado(tituloActual)
+    setErrorEdicion(false)
+    setTareaEnEdicion(id)
+  }
+
+  function cerrarEdicion(id: string) {
+    devolverFocoA.current = id
+    setTareaEnEdicion(null)
+    setErrorEdicion(false)
+  }
+
+  function guardarEdicion(evento: SubmitEvent, id: string) {
+    evento.preventDefault()
+    const tituloLimpio = normalizarTitulo(tituloEditado)
+    if (tituloLimpio === '') {
+      setErrorEdicion(true)
+      return
+    }
+
+    renombrar(id, tituloLimpio)
+    cerrarEdicion(id)
+  }
+
+  function manejarTeclaEdicion(evento: KeyboardEvent<HTMLFormElement>, id: string) {
+    if (evento.key === 'Escape') {
+      evento.preventDefault()
+      cerrarEdicion(id)
+    }
   }
 
   return (
@@ -120,25 +176,97 @@ export function ListaTareas() {
         ) : (
           tareasVisibles.map((tarea) => (
             <li key={tarea.id} className="flex min-w-0 items-center gap-3 py-3">
-              <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-base text-slate-800 focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-indigo-700 dark:text-slate-200 dark:focus-within:outline-indigo-300">
-                <input
-                  className="size-5 shrink-0 cursor-pointer rounded accent-indigo-700 outline outline-1 outline-offset-1 outline-slate-500 focus-visible:outline-2 focus-visible:outline-indigo-700 dark:accent-indigo-300 dark:outline-slate-400 dark:focus-visible:outline-indigo-300"
-                  type="checkbox"
-                  checked={tarea.hecha}
-                  onChange={() => {
-                    alternar(tarea.id)
+              {tareaEnEdicion === tarea.id ? (
+                <form
+                  className="flex min-w-0 flex-1 flex-wrap items-end gap-2"
+                  onSubmit={(evento) => {
+                    guardarEdicion(evento, tarea.id)
                   }}
-                />
-                <span
-                  className={`min-w-0 [overflow-wrap:anywhere] ${
-                    tarea.hecha
-                      ? 'text-slate-500 line-through dark:text-slate-400'
-                      : 'text-slate-900 dark:text-slate-100'
-                  }`}
+                  onKeyDown={(evento) => {
+                    manejarTeclaEdicion(evento, tarea.id)
+                  }}
                 >
-                  {tarea.titulo}
-                </span>
-              </label>
+                  <div className="flex min-w-0 flex-1 flex-col gap-2">
+                    <label
+                      className="text-sm font-medium text-slate-800 dark:text-slate-200"
+                      htmlFor={`titulo-tarea-${tarea.id}`}
+                    >
+                      Título de la tarea
+                    </label>
+                    <input
+                      ref={campoEdicion}
+                      id={`titulo-tarea-${tarea.id}`}
+                      className="min-h-11 w-full rounded-xl border border-slate-500 bg-white px-4 text-base text-slate-950 shadow-sm outline-none transition-colors duration-150 focus-visible:border-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-700/30 motion-reduce:transition-none dark:border-slate-500 dark:bg-slate-950 dark:text-slate-100 dark:focus-visible:border-indigo-300 dark:focus-visible:ring-indigo-300/30"
+                      value={tituloEditado}
+                      maxLength={TITULO_MAXIMO}
+                      aria-invalid={errorEdicion}
+                      aria-describedby={errorEdicion ? `error-titulo-${tarea.id}` : undefined}
+                      onChange={(evento) => {
+                        setTituloEditado(evento.target.value)
+                      }}
+                    />
+                    {errorEdicion ? (
+                      <span
+                        id={`error-titulo-${tarea.id}`}
+                        className="text-sm font-medium text-red-700 dark:text-red-300"
+                        role="alert"
+                      >
+                        Escribe un título
+                      </span>
+                    ) : null}
+                  </div>
+                  <button
+                    className="min-h-11 rounded-xl bg-indigo-700 px-4 text-sm font-semibold text-white shadow-sm transition-colors duration-150 hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 motion-reduce:transition-none dark:bg-indigo-300 dark:text-slate-950 dark:hover:bg-indigo-200 dark:focus-visible:outline-indigo-300"
+                    type="submit"
+                  >
+                    Guardar
+                  </button>
+                  <button
+                    className="min-h-11 rounded-xl px-4 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300"
+                    type="button"
+                    onClick={() => {
+                      cerrarEdicion(tarea.id)
+                    }}
+                  >
+                    Cancelar
+                  </button>
+                </form>
+              ) : (
+                <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-base text-slate-800 focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-indigo-700 dark:text-slate-200 dark:focus-within:outline-indigo-300">
+                  <input
+                    className="size-5 shrink-0 cursor-pointer rounded accent-indigo-700 outline outline-1 outline-offset-1 outline-slate-500 focus-visible:outline-2 focus-visible:outline-indigo-700 dark:accent-indigo-300 dark:outline-slate-400 dark:focus-visible:outline-indigo-300"
+                    type="checkbox"
+                    checked={tarea.hecha}
+                    onChange={() => {
+                      alternar(tarea.id)
+                    }}
+                  />
+                  <span
+                    className={`min-w-0 [overflow-wrap:anywhere] ${
+                      tarea.hecha
+                        ? 'text-slate-500 line-through dark:text-slate-400'
+                        : 'text-slate-900 dark:text-slate-100'
+                    }`}
+                  >
+                    {tarea.titulo}
+                  </span>
+                </label>
+              )}
+              <button
+                ref={(elemento) => {
+                  if (elemento) botonesEditar.current.set(tarea.id, elemento)
+                  else botonesEditar.current.delete(tarea.id)
+                }}
+                type="button"
+                aria-label={`Editar ${tarea.titulo}`}
+                className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300"
+                hidden={tareaEnEdicion === tarea.id}
+                onClick={() => {
+                  iniciarEdicion(tarea.id, tarea.titulo)
+                }}
+              >
+                Editar
+              </button>
               <button
                 type="button"
                 aria-label={`Eliminar ${tarea.titulo}`}

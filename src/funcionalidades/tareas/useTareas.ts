@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { guardar, leer } from '@/compartido/almacen'
-import { agregar, alternar, eliminar, esTareas, pendientes, type Tareas } from './modelo'
+import { agregar, alternar, eliminar, esTareas, pendientes, renombrar, type Tareas } from './modelo'
 
 const CLAVE = 'tareas'
 
@@ -23,6 +23,9 @@ export function useTareas() {
     },
     eliminar: (id: string) => {
       setTareas((actuales) => eliminar(actuales, id))
+    },
+    renombrar: (id: string, titulo: string) => {
+      setTareas((actuales) => renombrar(actuales, id, titulo))
     },
   }
 }

@@ -14,10 +14,20 @@ export function filtrar(tareas: Tareas, filtro: FiltroTareas): Tareas {
   return tareas.filter((tarea) => (filtro === 'pendientes' ? !tarea.hecha : tarea.hecha))
 }
 
+export function normalizarTitulo(titulo: string): string {
+  return titulo.trim().slice(0, TITULO_MAXIMO)
+}
+
 /** Un título vacío no cambia la lista. */
 export function agregar(tareas: Tareas, titulo: string, id: string): Tareas {
-  const limpio = titulo.trim().slice(0, TITULO_MAXIMO)
+  const limpio = normalizarTitulo(titulo)
   return limpio === '' ? tareas : [...tareas, { id, titulo: limpio, hecha: false }]
+}
+
+export function renombrar(tareas: Tareas, id: string, titulo: string): Tareas {
+  const limpio = normalizarTitulo(titulo)
+  if (limpio === '') return tareas
+  return tareas.map((tarea) => (tarea.id === id ? { ...tarea, titulo: limpio } : tarea))
 }
 
 export function alternar(tareas: Tareas, id: string): Tareas {
