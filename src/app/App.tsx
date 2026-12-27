@@ -2,9 +2,19 @@ import { ListaTareas } from '@/funcionalidades/tareas'
 
 export function App() {
   return (
-    <main>
-      <h1>mcp-exercise-0001</h1>
-      <ListaTareas />
+    <main className="min-h-screen bg-slate-50 px-4 py-10 text-slate-950 transition-colors duration-150 motion-reduce:transition-none dark:bg-slate-950 dark:text-slate-100 sm:px-6 sm:py-16">
+      <div className="mx-auto w-full max-w-xl">
+        <header className="mb-8 space-y-3">
+          <p className="text-xs font-semibold tracking-[0.18em] text-indigo-800 uppercase dark:text-indigo-200">
+            Organiza tu día
+          </p>
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Mis tareas</h1>
+          <p className="max-w-prose text-base leading-7 text-slate-600 dark:text-slate-300">
+            Reúne tus pendientes en un solo lugar y avanza a tu propio ritmo.
+          </p>
+        </header>
+        <ListaTareas />
+      </div>
     </main>
   )
 }
