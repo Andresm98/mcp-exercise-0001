@@ -7,6 +7,7 @@ import {
   esTareas,
   filtrar,
   pendientes,
+  renombrar,
   TITULO_MAXIMO,
 } from './modelo'
 
@@ -21,6 +22,23 @@ describe('tareas', () => {
 
   it('ignora un título vacío', () => {
     expect(agregar([pan], '   ', '2')).toEqual([pan])
+  })
+
+  it('renombra con el título limpio y el límite existente sin cambiar el estado', () => {
+    const tareas = [pan, leche]
+    const titulo = `  ${'a'.repeat(TITULO_MAXIMO + 1)}  `
+    const resultado = renombrar(tareas, '2', titulo)
+
+    expect(resultado[1]?.titulo).toBe('a'.repeat(TITULO_MAXIMO))
+    expect(resultado[1]?.hecha).toBe(true)
+    expect(tareas[1]).toEqual(leche)
+  })
+
+  it('no renombra una tarea con un título vacío o compuesto por espacios', () => {
+    const tareas = [pan]
+
+    expect(renombrar(tareas, '1', '')).toBe(tareas)
+    expect(renombrar(tareas, '1', '   ')).toBe(tareas)
   })
 
   it('alterna solo la indicada y cuenta las pendientes', () => {

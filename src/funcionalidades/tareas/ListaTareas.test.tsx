@@ -149,6 +149,112 @@ it('muestra y oculta el mensaje de lista vacía según el filtro activo', async 
   expect(screen.getByText('No hay tareas para este filtro.')).toBeInTheDocument()
 })
 
+it('abre la edición con un campo etiquetado y enfocado', async () => {
+  const persona = userEvent.setup()
+  render(<ListaTareas />)
+
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar pan{Enter}')
+  await persona.click(screen.getByRole('button', { name: 'Editar Comprar pan' }))
+
+  const campo = screen.getByRole('textbox', { name: 'Título de la tarea' })
+  expect(campo).toHaveValue('Comprar pan')
+  expect(campo).toHaveFocus()
+  expect(screen.getByRole('button', { name: 'Guardar' })).toBeInTheDocument()
+  expect(screen.getByRole('button', { name: 'Cancelar' })).toBeInTheDocument()
+})
+
+it('guarda con Enter el título recortado y lo conserva al volver a montar la lista', async () => {
+  const persona = userEvent.setup()
+  const vista = render(<ListaTareas />)
+
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar pan{Enter}')
+  await persona.click(screen.getByRole('button', { name: 'Editar Comprar pan' }))
+  const campo = screen.getByRole('textbox', { name: 'Título de la tarea' })
+  await persona.clear(campo)
+  await persona.type(campo, '  Pan integral  ')
+  await persona.keyboard('{Enter}')
+
+  expect(screen.getByRole('checkbox', { name: 'Pan integral' })).toBeInTheDocument()
+
+  vista.unmount()
+  render(<ListaTareas />)
+  expect(screen.getByRole('checkbox', { name: 'Pan integral' })).toBeInTheDocument()
+})
+
+it('mantiene la edición abierta y anuncia el error para un título en blanco', async () => {
+  const persona = userEvent.setup()
+  render(<ListaTareas />)
+
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar pan{Enter}')
+  await persona.click(screen.getByRole('button', { name: 'Editar Comprar pan' }))
+  await persona.clear(screen.getByRole('textbox', { name: 'Título de la tarea' }))
+  await persona.type(screen.getByRole('textbox', { name: 'Título de la tarea' }), '   ')
+  await persona.click(screen.getByRole('button', { name: 'Guardar' }))
+
+  expect(screen.getByRole('alert')).toHaveTextContent('Escribe un título')
+  expect(screen.getByRole('textbox', { name: 'Título de la tarea' })).toBeInTheDocument()
+  expect(screen.getByRole('textbox', { name: 'Título de la tarea' })).toHaveAttribute('aria-invalid', 'true')
+  expect(screen.getByRole('status')).toHaveTextContent('Pendientes: 1')
+})
+
+it('cancela la edición sin guardar y devuelve el foco al botón Editar', async () => {
+  const persona = userEvent.setup()
+  render(<ListaTareas />)
+
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar pan{Enter}')
+  const editar = screen.getByRole('button', { name: 'Editar Comprar pan' })
+  await persona.click(editar)
+  const campo = screen.getByRole('textbox', { name: 'Título de la tarea' })
+  await persona.clear(campo)
+  await persona.type(campo, 'Título descartado')
+  await persona.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+  expect(screen.getByRole('checkbox', { name: 'Comprar pan' })).toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: 'Título descartado' })).not.toBeInTheDocument()
+  expect(editar).toHaveFocus()
+})
+
+it('cancela con Escape sin cambiar el título y devuelve el foco a Editar', async () => {
+  const persona = userEvent.setup()
+  render(<ListaTareas />)
+
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar pan{Enter}')
+  const editar = screen.getByRole('button', { name: 'Editar Comprar pan' })
+  await persona.click(editar)
+  const campo = screen.getByRole('textbox', { name: 'Título de la tarea' })
+  await persona.clear(campo)
+  await persona.type(campo, 'Título descartado')
+  await persona.keyboard('{Escape}')
+
+  expect(screen.getByRole('checkbox', { name: 'Comprar pan' })).toBeInTheDocument()
+  expect(screen.queryByRole('checkbox', { name: 'Título descartado' })).not.toBeInTheDocument()
+  expect(editar).toHaveFocus()
+})
+
+it('al guardar una tarea hecha conserva su estado, los contadores, el progreso y devuelve el foco', async () => {
+  const persona = userEvent.setup()
+  render(<ListaTareas />)
+
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar pan{Enter}')
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar leche{Enter}')
+  await persona.click(screen.getByRole('checkbox', { name: 'Comprar leche' }))
+  const progreso = screen.getByRole('progressbar', { name: 'Progreso' })
+  const editar = screen.getByRole('button', { name: 'Editar Comprar leche' })
+  const textoProgresoAntes = progreso.getAttribute('aria-valuetext')
+  await persona.click(editar)
+
+  const campo = screen.getByRole('textbox', { name: 'Título de la tarea' })
+  await persona.clear(campo)
+  await persona.type(campo, 'Leche comprada')
+  await persona.click(screen.getByRole('button', { name: 'Guardar' }))
+
+  expect(screen.getByRole('checkbox', { name: 'Leche comprada' })).toBeChecked()
+  expect(screen.getByRole('status')).toHaveTextContent('Pendientes: 1')
+  expect(progreso).toHaveAttribute('aria-valuetext', textoProgresoAntes)
+  expect(screen.getByText('1 de 2 completadas')).toBeInTheDocument()
+  expect(editar).toHaveFocus()
+})
+
 it('permite recorrer los filtros con Tab y activarlos con Enter y Espacio', async () => {
   const persona = userEvent.setup()
   render(<ListaTareas />)
