@@ -39,3 +39,36 @@ it('cambia la página y el color del navegador sin recargar', async () => {
   meta.remove()
   localStorage.clear()
 })
+
+it('aplica colores para ambos temas y foco visible a todos los controles interactivos', async () => {
+  const persona = userEvent.setup()
+  localStorage.clear()
+  render(<App />)
+
+  expect(screen.getByRole('main')).toHaveClass(
+    'bg-slate-50',
+    'text-slate-950',
+    'dark:bg-slate-950',
+    'dark:text-slate-100',
+  )
+  expect(screen.getByRole('region', { name: 'Tu lista' })).toHaveClass(
+    'bg-white',
+    'dark:bg-slate-900',
+  )
+
+  function verificarControles() {
+    const controles = document.querySelectorAll<HTMLElement>('button, input')
+    expect(controles.length).toBeGreaterThan(0)
+    for (const control of controles) {
+      expect(control.className).toMatch(/(?:^|\s)dark:[^\s]+/)
+      expect(control.className).toMatch(/(?:^|\s)focus-visible:[^\s]+/)
+      expect(control.className).toMatch(/(?:^|\s)(?:text|bg|border|accent|outline)-[^\s]+/)
+    }
+  }
+
+  verificarControles()
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Revisar controles{Enter}')
+  verificarControles()
+  await persona.click(screen.getByRole('button', { name: 'Editar Revisar controles' }))
+  verificarControles()
+})
