@@ -22,7 +22,8 @@ export default defineConfig(
     },
   },
   // Este archivo no forma parte del proyecto de TypeScript.
-  { files: ['*.js'], extends: [tseslint.configs.disableTypeChecked] },
+  { files: ['*.js', 'public/**/*.js'], extends: [tseslint.configs.disableTypeChecked] },
+  { files: ['public/**/*.js'], languageOptions: { globals: { window: 'readonly' } } },
 
   {
     files: ['src/**'],

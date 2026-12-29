@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, expect, it } from 'vitest'
 import { ListaTareas } from './ListaTareas'
@@ -313,3 +313,117 @@ it('permite recorrer los filtros con Tab y activarlos con Enter y Espacio', asyn
     verificarResultados(resultadosEsperados)
   }
 })
+
+it('mueve las tareas una posición y muestra botones con nombre, flecha y tamaño accesibles', async () => {
+  const persona = userEvent.setup()
+  render(<ListaTareas />)
+
+  for (const titulo of ['A', 'B', 'C']) {
+    await persona.type(screen.getByLabelText('Nueva tarea'), `${titulo}{Enter}`)
+  }
+
+  const subirB = screen.getByRole('button', { name: 'Subir B' })
+  expect(subirB).toHaveTextContent('↑')
+  expect(subirB).toHaveClass('size-11', 'focus-visible:outline-2', 'dark:hover:bg-indigo-950')
+  expect(screen.getByRole('button', { name: 'Bajar B' })).toHaveTextContent('↓')
+
+  await persona.click(screen.getByRole('button', { name: 'Bajar A' }))
+  expect(titulosVisibles()).toEqual(['B', 'A', 'C'])
+
+  await persona.click(screen.getByRole('button', { name: 'Subir C' }))
+  expect(titulosVisibles()).toEqual(['B', 'C', 'A'])
+
+  const controles = screen.getByRole('button', { name: 'Subir C' }).parentElement
+  expect(controles).toHaveClass('basis-full', 'sm:basis-auto')
+  expect(screen.getAllByRole('listitem')[0]).toHaveClass('flex-wrap', 'sm:flex-nowrap')
+})
+
+it('desactiva los controles en los extremos y cuando solo hay una tarea', async () => {
+  const persona = userEvent.setup()
+  render(<ListaTareas />)
+
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Única{Enter}')
+  expect(screen.getByRole('button', { name: 'Subir Única' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Bajar Única' })).toBeDisabled()
+
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Final{Enter}')
+  expect(screen.getByRole('button', { name: 'Subir Única' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Bajar Única' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Subir Final' })).toBeEnabled()
+  expect(screen.getByRole('button', { name: 'Bajar Final' })).toBeDisabled()
+})
+
+it('conserva el orden al filtrar, editar y recargar la lista', async () => {
+  const persona = userEvent.setup()
+  const vista = render(<ListaTareas />)
+
+  for (const titulo of ['A', 'B', 'C']) {
+    await persona.type(screen.getByLabelText('Nueva tarea'), `${titulo}{Enter}`)
+  }
+  await persona.click(screen.getByRole('checkbox', { name: 'C' }))
+  await persona.click(screen.getByRole('button', { name: 'Subir B' }))
+  expect(titulosVisibles()).toEqual(['B', 'A', 'C'])
+
+  await persona.click(screen.getByRole('button', { name: 'Pendientes' }))
+  expect(titulosVisibles()).toEqual(['B', 'A'])
+  expect(screen.queryByRole('button', { name: 'Subir B' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Bajar B' })).not.toBeInTheDocument()
+
+  await persona.click(screen.getByRole('button', { name: 'Hechas' }))
+  expect(titulosVisibles()).toEqual(['C'])
+  await persona.click(screen.getByRole('button', { name: 'Todas' }))
+
+  await persona.click(screen.getByRole('button', { name: 'Editar B' }))
+  expect(screen.queryByRole('button', { name: 'Subir B' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Bajar A' })).not.toBeInTheDocument()
+  await persona.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+  vista.unmount()
+  render(<ListaTareas />)
+  expect(titulosVisibles()).toEqual(['B', 'A', 'C'])
+})
+
+it('mantiene el foco al mover y lo cambia al botón alternativo si el pulsado se desactiva', async () => {
+  const persona = userEvent.setup()
+  render(<ListaTareas />)
+
+  for (const titulo of ['A', 'B', 'C']) {
+    await persona.type(screen.getByLabelText('Nueva tarea'), `${titulo}{Enter}`)
+  }
+
+  await persona.click(screen.getByRole('button', { name: 'Bajar A' }))
+  expect(screen.getByRole('button', { name: 'Bajar A' })).toHaveFocus()
+
+  await persona.click(screen.getByRole('button', { name: 'Bajar A' }))
+  expect(screen.getByRole('button', { name: 'Bajar A' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Subir A' })).toHaveFocus()
+})
+
+it('anuncia la posición sin alterar títulos, estado, pendientes ni progreso al reordenar', async () => {
+  const persona = userEvent.setup()
+  render(<ListaTareas />)
+
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar pan{Enter}')
+  await persona.type(screen.getByLabelText('Nueva tarea'), 'Comprar leche{Enter}')
+  await persona.click(screen.getByRole('checkbox', { name: 'Comprar leche' }))
+
+  await persona.click(screen.getByRole('button', { name: 'Subir Comprar leche' }))
+
+  expect(screen.getByText('Comprar leche: posición 1 de 2')).toHaveAttribute('aria-live', 'polite')
+  expect(screen.getAllByRole('status')).toHaveLength(1)
+  expect(screen.getByRole('checkbox', { name: 'Comprar leche' })).toBeChecked()
+  expect(screen.getByRole('checkbox', { name: 'Comprar pan' })).not.toBeChecked()
+  expect(screen.getByRole('status')).toHaveTextContent('Pendientes: 1')
+  expect(screen.getByRole('progressbar', { name: 'Progreso' })).toHaveAttribute(
+    'aria-valuetext',
+    '1 de 2 completadas',
+  )
+  expect(titulosVisibles()).toEqual(['Comprar leche', 'Comprar pan'])
+})
+
+function titulosVisibles(): string[] {
+  return screen.getAllByRole('listitem').flatMap((elemento) => {
+    const etiqueta = within(elemento).queryByRole('checkbox')?.closest('label')
+    return etiqueta ? [etiqueta.textContent.trim()] : []
+  })
+}

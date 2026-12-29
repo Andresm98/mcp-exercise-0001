@@ -6,6 +6,7 @@ export interface Tarea {
 
 export type Tareas = readonly Tarea[]
 export type FiltroTareas = 'todas' | 'pendientes' | 'hechas'
+export type DireccionTarea = 'subir' | 'bajar'
 
 export const TITULO_MAXIMO = 80
 
@@ -36,6 +37,20 @@ export function alternar(tareas: Tareas, id: string): Tareas {
 
 export function eliminar(tareas: Tareas, id: string): Tareas {
   return tareas.filter((tarea) => tarea.id !== id)
+}
+
+export function reordenar(tareas: Tareas, id: string, direccion: DireccionTarea): Tareas {
+  const indice = tareas.findIndex((tarea) => tarea.id === id)
+  const destino = indice + (direccion === 'subir' ? -1 : 1)
+  const tarea = tareas[indice]
+  const tareaDestino = tareas[destino]
+
+  if (indice < 0 || !tarea || !tareaDestino) return tareas
+
+  const resultado = [...tareas]
+  resultado[indice] = tareaDestino
+  resultado[destino] = tarea
+  return resultado
 }
 
 export function pendientes(tareas: Tareas): number {

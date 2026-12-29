@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { expect, it } from 'vitest'
 import { App } from './App'
 
@@ -10,4 +11,31 @@ it('presenta el título principal y una explicación de la página', () => {
     screen.getByText('Reúne tus pendientes en un solo lugar y avanza a tu propio ritmo.'),
   ).toBeInTheDocument()
   expect(screen.getByRole('main')).toHaveClass('dark:bg-slate-950', 'sm:px-6')
+})
+
+it('cambia la página y el color del navegador sin recargar', async () => {
+  const persona = userEvent.setup()
+  localStorage.clear()
+  document.documentElement.classList.remove('dark', 'scheme-dark')
+  document.documentElement.classList.add('scheme-light')
+  const meta = document.createElement('meta')
+  meta.name = 'theme-color'
+  meta.content = '#f8fafc'
+  document.head.append(meta)
+
+  render(<App />)
+  const cambiarTema = screen.getByRole('button', { name: 'Cambiar a tema oscuro' })
+
+  await persona.click(cambiarTema)
+
+  expect(document.documentElement).toHaveClass('dark', 'scheme-dark')
+  expect(screen.getByRole('main')).toHaveClass('dark:bg-slate-950')
+  expect(screen.getByRole('button', { name: 'Cambiar a tema claro' })).toBeInTheDocument()
+  expect(meta).toHaveAttribute('content', '#020617')
+  expect(screen.getByRole('button', { name: 'Cambiar a tema claro' })).toHaveClass(
+    'focus-visible:outline-2',
+    'dark:hover:bg-indigo-950',
+  )
+  meta.remove()
+  localStorage.clear()
 })

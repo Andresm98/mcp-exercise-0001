@@ -1,9 +1,17 @@
-import { useEffect, useRef, useState, type KeyboardEvent, type SubmitEvent } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type SubmitEvent,
+} from 'react'
 import {
   completadas as contarCompletadas,
   filtrar,
   normalizarTitulo,
   TITULO_MAXIMO,
+  type DireccionTarea,
   type FiltroTareas,
 } from './modelo'
 import { useTareas } from './useTareas'
@@ -15,15 +23,18 @@ const FILTROS: readonly { id: FiltroTareas; etiqueta: string }[] = [
 ]
 
 export function ListaTareas() {
-  const { tareas, pendientes, agregar, alternar, eliminar, renombrar } = useTareas()
+  const { tareas, pendientes, agregar, alternar, eliminar, renombrar, reordenar } = useTareas()
   const [titulo, setTitulo] = useState('')
   const [filtro, setFiltro] = useState<FiltroTareas>('todas')
   const [tareaEnEdicion, setTareaEnEdicion] = useState<string | null>(null)
   const [tituloEditado, setTituloEditado] = useState('')
   const [errorEdicion, setErrorEdicion] = useState(false)
+  const [avisoPosicion, setAvisoPosicion] = useState('')
   const campoEdicion = useRef<HTMLInputElement>(null)
   const botonesEditar = useRef(new Map<string, HTMLButtonElement>())
+  const botonesReordenar = useRef(new Map<string, HTMLButtonElement>())
   const devolverFocoA = useRef<string | null>(null)
+  const devolverFocoReordenarA = useRef<string | null>(null)
   const tareasVisibles = filtrar(tareas, filtro)
   const totalCompletadas = contarCompletadas(tareas)
   const resumenProgreso = `${totalCompletadas.toString()} de ${tareas.length.toString()} completadas`
@@ -40,6 +51,14 @@ export function ListaTareas() {
       devolverFocoA.current = null
     }
   }, [tareaEnEdicion])
+
+  useLayoutEffect(() => {
+    const boton = devolverFocoReordenarA.current
+    if (boton !== null) {
+      botonesReordenar.current.get(boton)?.focus()
+      devolverFocoReordenarA.current = null
+    }
+  }, [tareas])
 
   function enviar(evento: SubmitEvent) {
     evento.preventDefault()
@@ -76,6 +95,27 @@ export function ListaTareas() {
       evento.preventDefault()
       cerrarEdicion(id)
     }
+  }
+
+  function moverTarea(id: string, direccion: DireccionTarea) {
+    const resultado = reordenar(id, direccion)
+    if (resultado === null) return
+
+    const indice = resultado.findIndex((tarea) => tarea.id === id)
+    const tarea = resultado[indice]
+    if (!tarea) throw new Error(`No se encontró la tarea reordenada: ${id}`)
+
+    const direccionFoco =
+      (direccion === 'subir' && indice === 0) ||
+      (direccion === 'bajar' && indice === resultado.length - 1)
+        ? direccion === 'subir'
+          ? 'bajar'
+          : 'subir'
+        : direccion
+    devolverFocoReordenarA.current = `${id}:${direccionFoco}`
+    setAvisoPosicion(
+      `${tarea.titulo}: posición ${(indice + 1).toString()} de ${resultado.length.toString()}`,
+    )
   }
 
   return (
@@ -174,8 +214,11 @@ export function ListaTareas() {
             No hay tareas para este filtro.
           </li>
         ) : (
-          tareasVisibles.map((tarea) => (
-            <li key={tarea.id} className="flex min-w-0 items-center gap-3 py-3">
+          tareasVisibles.map((tarea, indice) => (
+            <li
+              key={tarea.id}
+              className="flex min-w-0 flex-wrap items-center gap-3 py-3 sm:flex-nowrap"
+            >
               {tareaEnEdicion === tarea.id ? (
                 <form
                   className="flex min-w-0 flex-1 flex-wrap items-end gap-2"
@@ -232,7 +275,7 @@ export function ListaTareas() {
                   </button>
                 </form>
               ) : (
-                <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-3 rounded-lg text-base text-slate-800 focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-indigo-700 dark:text-slate-200 dark:focus-within:outline-indigo-300">
+                <label className="flex min-h-11 min-w-0 flex-1 basis-full cursor-pointer items-center gap-3 rounded-lg text-base text-slate-800 focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-indigo-700 dark:text-slate-200 dark:focus-within:outline-indigo-300 sm:basis-auto">
                   <input
                     className="size-5 shrink-0 cursor-pointer rounded accent-indigo-700 outline outline-1 outline-offset-1 outline-slate-500 focus-visible:outline-2 focus-visible:outline-indigo-700 dark:accent-indigo-300 dark:outline-slate-400 dark:focus-visible:outline-indigo-300"
                     type="checkbox"
@@ -252,6 +295,42 @@ export function ListaTareas() {
                   </span>
                 </label>
               )}
+              {filtro === 'todas' && tareaEnEdicion === null ? (
+                <div className="flex basis-full items-center gap-1 sm:basis-auto">
+                  <button
+                    ref={(elemento) => {
+                      const clave = `${tarea.id}:subir`
+                      if (elemento) botonesReordenar.current.set(clave, elemento)
+                      else botonesReordenar.current.delete(clave)
+                    }}
+                    type="button"
+                    aria-label={`Subir ${tarea.titulo}`}
+                    disabled={indice === 0}
+                    className="size-11 shrink-0 rounded-lg text-lg font-semibold text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300"
+                    onClick={() => {
+                      moverTarea(tarea.id, 'subir')
+                    }}
+                  >
+                    <span aria-hidden="true">↑</span>
+                  </button>
+                  <button
+                    ref={(elemento) => {
+                      const clave = `${tarea.id}:bajar`
+                      if (elemento) botonesReordenar.current.set(clave, elemento)
+                      else botonesReordenar.current.delete(clave)
+                    }}
+                    type="button"
+                    aria-label={`Bajar ${tarea.titulo}`}
+                    disabled={indice === tareasVisibles.length - 1}
+                    className="size-11 shrink-0 rounded-lg text-lg font-semibold text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300"
+                    onClick={() => {
+                      moverTarea(tarea.id, 'bajar')
+                    }}
+                  >
+                    <span aria-hidden="true">↓</span>
+                  </button>
+                </div>
+              ) : null}
               <button
                 ref={(elemento) => {
                   if (elemento) botonesEditar.current.set(tarea.id, elemento)
@@ -281,6 +360,9 @@ export function ListaTareas() {
           ))
         )}
       </ul>
+      <p aria-live="polite" aria-atomic="true" className="sr-only">
+        {avisoPosicion}
+      </p>
     </section>
   )
 }

@@ -7,6 +7,7 @@ import {
   esTareas,
   filtrar,
   pendientes,
+  reordenar,
   renombrar,
   TITULO_MAXIMO,
 } from './modelo'
@@ -67,6 +68,22 @@ describe('tareas', () => {
 
     expect(eliminar(tareas, '1')).toEqual([{ ...pan, id: '2' }])
     expect(tareas).toHaveLength(2)
+  })
+
+  it('reordena una posición en cada dirección sin modificar las tareas', () => {
+    const tareas = [pan, leche, { id: '3', titulo: 'Comprar café', hecha: false }]
+
+    expect(reordenar(tareas, '2', 'subir')).toEqual([leche, pan, tareas[2]])
+    expect(reordenar(tareas, '1', 'bajar')).toEqual([leche, pan, tareas[2]])
+    expect(tareas).toEqual([pan, leche, { id: '3', titulo: 'Comprar café', hecha: false }])
+  })
+
+  it('no cambia la lista al reordenar desde un borde o una tarea inexistente', () => {
+    const tareas = [pan, leche]
+
+    expect(reordenar(tareas, '1', 'subir')).toBe(tareas)
+    expect(reordenar(tareas, '2', 'bajar')).toBe(tareas)
+    expect(reordenar(tareas, '3', 'subir')).toBe(tareas)
   })
 
   it('reconoce datos guardados válidos', () => {
