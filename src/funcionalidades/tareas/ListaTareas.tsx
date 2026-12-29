@@ -121,7 +121,7 @@ export function ListaTareas() {
   return (
     <section
       aria-labelledby="tareas"
-      className="rounded-3xl border border-slate-200 bg-white p-5 shadow-xl shadow-slate-900/5 transition-colors duration-150 motion-reduce:transition-none sm:p-8 dark:border-slate-800 dark:bg-slate-900 dark:shadow-black/20"
+      className="rounded-3xl border border-slate-200 bg-white p-5 text-slate-950 shadow-xl shadow-slate-900/5 transition-colors duration-150 motion-reduce:transition-none sm:p-8 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-100 dark:shadow-black/20"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -166,7 +166,7 @@ export function ListaTareas() {
         <label className="flex min-w-0 flex-1 flex-col gap-2 text-sm font-medium text-slate-800 dark:text-slate-200">
           Nueva tarea
           <input
-            className="min-h-12 w-full rounded-xl border border-slate-500 bg-white px-4 text-base text-slate-950 shadow-sm outline-none transition-colors duration-150 placeholder:text-slate-600 hover:border-slate-600 focus-visible:border-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-700/30 motion-reduce:transition-none dark:border-slate-500 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:hover:border-slate-400 dark:focus-visible:border-indigo-300 dark:focus-visible:ring-indigo-300/30"
+          className="min-h-12 w-full rounded-xl border border-slate-500 bg-white px-4 text-base text-slate-950 shadow-sm outline-none transition-colors duration-150 placeholder:text-slate-600 hover:border-slate-600 focus-visible:border-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-700/30 motion-reduce:transition-none dark:border-slate-500 dark:bg-slate-950 dark:text-slate-100 dark:placeholder:text-slate-400 dark:hover:border-slate-400 dark:focus-visible:border-indigo-300 dark:focus-visible:ring-indigo-300/30"
             value={titulo}
             onChange={(evento) => {
               setTitulo(evento.target.value)
@@ -176,7 +176,7 @@ export function ListaTareas() {
           />
         </label>
         <button
-          className="min-h-12 shrink-0 rounded-xl bg-indigo-700 px-5 text-sm font-semibold text-white shadow-sm transition-colors duration-150 hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 motion-reduce:transition-none dark:bg-indigo-300 dark:text-slate-950 dark:hover:bg-indigo-200 dark:focus-visible:outline-indigo-300"
+          className="min-h-12 shrink-0 rounded-xl bg-indigo-700 px-5 text-sm font-semibold text-white shadow-sm transition-colors duration-150 hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-700/30 motion-reduce:transition-none dark:bg-indigo-300 dark:text-slate-950 dark:hover:bg-indigo-200 dark:focus-visible:outline-indigo-300 dark:focus-visible:ring-indigo-300/30"
           type="submit"
         >
           Agregar
@@ -193,7 +193,7 @@ export function ListaTareas() {
               key={opcion.id}
               type="button"
               aria-pressed={filtro === opcion.id}
-              className={`-mb-px min-h-11 shrink-0 border-b-2 px-3 text-sm font-medium transition-colors duration-150 hover:text-indigo-800 focus-visible:z-10 focus-visible:rounded-t-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 motion-reduce:transition-none sm:px-4 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300 ${
+              className={`-mb-px min-h-11 shrink-0 border-b-2 px-3 text-sm font-medium transition-colors duration-150 hover:text-indigo-800 focus-visible:z-10 focus-visible:rounded-t-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-700/30 motion-reduce:transition-none sm:px-4 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300 dark:focus-visible:ring-indigo-300/30 ${
                 filtro === opcion.id
                   ? 'border-indigo-700 text-indigo-800 dark:border-indigo-300 dark:text-indigo-200'
                   : 'border-transparent text-slate-600 dark:text-slate-300'
@@ -208,7 +208,7 @@ export function ListaTareas() {
         </div>
       </fieldset>
 
-      <ul className="mt-3 divide-y divide-slate-200 dark:divide-slate-800">
+      <ul className="mt-3 divide-y divide-slate-200 text-slate-800 dark:divide-slate-800 dark:text-slate-200">
         {tareasVisibles.length === 0 ? (
           <li className="rounded-xl bg-slate-50 px-4 py-6 text-center text-sm text-slate-600 dark:bg-slate-950 dark:text-slate-300">
             No hay tareas para este filtro.
@@ -259,13 +259,13 @@ export function ListaTareas() {
                     ) : null}
                   </div>
                   <button
-                    className="min-h-11 rounded-xl bg-indigo-700 px-4 text-sm font-semibold text-white shadow-sm transition-colors duration-150 hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 motion-reduce:transition-none dark:bg-indigo-300 dark:text-slate-950 dark:hover:bg-indigo-200 dark:focus-visible:outline-indigo-300"
+                    className="min-h-11 rounded-xl bg-indigo-700 px-4 text-sm font-semibold text-white shadow-sm transition-colors duration-150 hover:bg-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-700/30 motion-reduce:transition-none dark:bg-indigo-300 dark:text-slate-950 dark:hover:bg-indigo-200 dark:focus-visible:outline-indigo-300 dark:focus-visible:ring-indigo-300/30"
                     type="submit"
                   >
                     Guardar
                   </button>
                   <button
-                    className="min-h-11 rounded-xl px-4 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300"
+                    className="min-h-11 rounded-xl px-4 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-700/30 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300 dark:focus-visible:ring-indigo-300/30"
                     type="button"
                     onClick={() => {
                       cerrarEdicion(tarea.id)
@@ -275,9 +275,9 @@ export function ListaTareas() {
                   </button>
                 </form>
               ) : (
-                <label className="flex min-h-11 min-w-0 flex-1 basis-full cursor-pointer items-center gap-3 rounded-lg text-base text-slate-800 focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-indigo-700 dark:text-slate-200 dark:focus-within:outline-indigo-300 sm:basis-auto">
+                <label className="flex min-h-11 min-w-0 flex-1 basis-full cursor-pointer items-center gap-3 rounded-lg text-base text-slate-800 focus-within:outline-2 focus-within:outline-offset-4 focus-within:outline-indigo-700 focus-within:ring-2 focus-within:ring-indigo-700/30 dark:text-slate-200 dark:focus-within:outline-indigo-300 dark:focus-within:ring-indigo-300/30 sm:basis-auto">
                   <input
-                    className="size-5 shrink-0 cursor-pointer rounded accent-indigo-700 outline outline-1 outline-offset-1 outline-slate-500 focus-visible:outline-2 focus-visible:outline-indigo-700 dark:accent-indigo-300 dark:outline-slate-400 dark:focus-visible:outline-indigo-300"
+                    className="size-5 shrink-0 cursor-pointer rounded accent-indigo-700 outline outline-1 outline-offset-1 outline-slate-500 focus-visible:outline-2 focus-visible:outline-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-700/30 dark:accent-indigo-300 dark:outline-slate-400 dark:focus-visible:outline-indigo-300 dark:focus-visible:ring-indigo-300/30"
                     type="checkbox"
                     checked={tarea.hecha}
                     onChange={() => {
@@ -306,7 +306,7 @@ export function ListaTareas() {
                     type="button"
                     aria-label={`Subir ${tarea.titulo}`}
                     disabled={indice === 0}
-                    className="size-11 shrink-0 rounded-lg text-lg font-semibold text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300"
+                    className="size-11 shrink-0 rounded-lg text-lg font-semibold text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-700/30 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300 dark:focus-visible:ring-indigo-300/30"
                     onClick={() => {
                       moverTarea(tarea.id, 'subir')
                     }}
@@ -322,7 +322,7 @@ export function ListaTareas() {
                     type="button"
                     aria-label={`Bajar ${tarea.titulo}`}
                     disabled={indice === tareasVisibles.length - 1}
-                    className="size-11 shrink-0 rounded-lg text-lg font-semibold text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300"
+                    className="size-11 shrink-0 rounded-lg text-lg font-semibold text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-700/30 disabled:cursor-not-allowed disabled:opacity-40 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300 dark:focus-visible:ring-indigo-300/30"
                     onClick={() => {
                       moverTarea(tarea.id, 'bajar')
                     }}
@@ -338,7 +338,7 @@ export function ListaTareas() {
                 }}
                 type="button"
                 aria-label={`Editar ${tarea.titulo}`}
-                className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300"
+                className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-700/30 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300 dark:focus-visible:ring-indigo-300/30"
                 hidden={tareaEnEdicion === tarea.id}
                 onClick={() => {
                   iniciarEdicion(tarea.id, tarea.titulo)
@@ -349,7 +349,7 @@ export function ListaTareas() {
               <button
                 type="button"
                 aria-label={`Eliminar ${tarea.titulo}`}
-                className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300"
+                className="min-h-11 shrink-0 rounded-lg px-3 text-sm font-medium text-slate-600 transition-colors duration-150 hover:bg-indigo-50 hover:text-indigo-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-700 focus-visible:ring-2 focus-visible:ring-indigo-700/30 motion-reduce:transition-none dark:text-slate-300 dark:hover:bg-indigo-950 dark:hover:text-indigo-200 dark:focus-visible:outline-indigo-300 dark:focus-visible:ring-indigo-300/30"
                 onClick={() => {
                   eliminar(tarea.id)
                 }}

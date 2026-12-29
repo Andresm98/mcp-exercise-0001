@@ -62,6 +62,8 @@ it('aplica colores para ambos temas y foco visible a todos los controles interac
     for (const control of controles) {
       expect(control.className).toMatch(/(?:^|\s)dark:[^\s]+/)
       expect(control.className).toMatch(/(?:^|\s)focus-visible:[^\s]+/)
+      expect(control.className).toMatch(/(?:^|\s)focus-visible:ring-2(?:\s|$)/)
+      expect(control.className).toMatch(/(?:^|\s)dark:focus-visible:ring-indigo-300\/30(?:\s|$)/)
       expect(control.className).toMatch(/(?:^|\s)(?:text|bg|border|accent|outline)-[^\s]+/)
     }
   }
